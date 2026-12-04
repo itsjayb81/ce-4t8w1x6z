@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<title>Chilli Express menu board</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Oswald:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  /* Everything is drawn on a fixed 1920x1080 stage, then scaled to fit any TV. */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; background: #000; overflow: hidden; cursor: none; position: fixed; inset: 0; }
+  #stage {
+    position: absolute; left: 0; top: 0; width: 1920px; height: 1080px;
+    transform-origin: 0 0; color: #f6efe4; font-family: Oswald, Arial Narrow, sans-serif;
+    background:
+      radial-gradient(ellipse 70% 45% at 50% 108%, rgba(214,58,22,.55), transparent 70%),
+      radial-gradient(ellipse 40% 30% at 0% 0%, rgba(160,20,10,.35), transparent 70%),
+      #0d0907;
+  }
+  .slide { position: absolute; inset: 0 0 90px 0; opacity: 0; transition: opacity 1.2s ease; padding: 54px 80px 0; }
+  .slide.on { opacity: 1; }
+
+  /* header */
+  .top { display: flex; align-items: center; justify-content: space-between; height: 150px; }
+  .top img { height: 140px; }
+  .tag { text-align: right; }
+  .tag b { display: block; font-family: Anton, Impact, sans-serif; font-size: 64px; letter-spacing: 2px; line-height: 1; }
+  .tag b em { font-style: normal; color: #e3301b; }
+  .tag span { font-size: 28px; letter-spacing: 6px; text-transform: uppercase; color: #f3b13a; }
+
+  /* menu grid */
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; margin-top: 36px; }
+  .dish { position: relative; height: 315px; border-radius: 14px; overflow: hidden; background: #1c1411; }
+  .dish img { width: 100%; height: 100%; object-fit: cover; filter: saturate(1.12) contrast(1.05); }
+  .dish .lbl {
+    position: absolute; left: 0; right: 0; bottom: 0; padding: 60px 26px 20px;
+    background: linear-gradient(transparent, rgba(0,0,0,.92));
+    display: flex; align-items: flex-end; justify-content: space-between; gap: 16px;
+  }
+  .dish h3 { font-family: Anton, Impact, sans-serif; font-weight: 400; font-size: 44px; line-height: 1.02; text-transform: uppercase; }
+  .dish small { display: block; font-size: 24px; color: #f3b13a; margin-top: 4px; }
+  .price { font-family: Anton, Impact, sans-serif; font-size: 58px; color: #fff; background: #e3301b; padding: 2px 18px; border-radius: 8px; white-space: nowrap; }
+  .price:empty { display: none; }
+  .hot::before { content: "FAN FAVOURITE"; position: absolute; top: 18px; left: 18px; z-index: 2;
+    background: #f3b13a; color: #1a0f08; font-weight: 600; font-size: 22px; letter-spacing: 2px; padding: 4px 12px; border-radius: 6px; }
+  .also { margin-top: 26px; font-size: 32px; color: #d9cfc2; }
+  .also b { color: #f3b13a; font-weight: 600; }
+
+  /* events */
+  .split { display: grid; grid-template-columns: 1.1fr .9fr; gap: 60px; margin-top: 40px; height: 760px; }
+  .h2 { font-family: Anton, Impact, sans-serif; font-size: 96px; line-height: 1; text-transform: uppercase; }
+  .h2 em { font-style: normal; color: #e3301b; }
+  .ev { display: flex; gap: 30px; align-items: center; padding: 26px 0; border-bottom: 2px solid rgba(243,177,58,.25); }
+  .ev:last-child { border: 0; }
+  .date { width: 150px; text-align: center; background: #e3301b; border-radius: 12px; padding: 10px 0; flex: none; }
+  .date i { display: block; font-style: normal; font-size: 26px; letter-spacing: 3px; text-transform: uppercase; }
+  .date b { display: block; font-family: Anton, Impact, sans-serif; font-size: 72px; line-height: 1; }
+  .ev h4 { font-family: Anton, Impact, sans-serif; font-weight: 400; font-size: 46px; line-height: 1.05; }
+  .ev p { font-size: 28px; color: #d9cfc2; margin-top: 4px; }
+  .ev .soon { color: #f3b13a; font-weight: 600; }
+  .photo { border-radius: 16px; overflow: hidden; height: 100%; }
+  .photo img { width: 100%; height: 100%; object-fit: cover; }
+
+  /* review */
+  .qrbox { background: #fff; border-radius: 22px; padding: 24px; width: 560px; justify-self: center; align-self: center; }
+  .qrbox img { width: 100%; display: block; }
+  .big { font-size: 40px; color: #d9cfc2; margin-top: 28px; max-width: 820px; line-height: 1.3; }
+
+  /* special */
+  .kicker { font-size: 34px; letter-spacing: 8px; text-transform: uppercase; color: #f3b13a; margin-top: 30px; }
+  .h2.sp { font-size: 120px; margin-top: 10px; }
+  .bigprice { display: inline-block; font-size: 110px; margin-top: 36px; padding: 6px 34px; }
+
+  /* ticker */
+  .ticker { position: absolute; left: 0; right: 0; bottom: 0; height: 90px; background: #e3301b; overflow: hidden; display: flex; align-items: center; }
+  .ticker div { white-space: nowrap; font-family: Anton, Impact, sans-serif; font-size: 42px; letter-spacing: 2px; padding-left: 100%; animation: run 38s linear infinite; }
+  .ticker span { margin: 0 40px; color: #ffd98a; }
+  @keyframes run { to { transform: translateX(-100%); } }
+  .dots { position: absolute; right: 80px; top: 1000px; display: none; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <section class="slide" id="s-menu"></section>
+  <section class="slide" id="s-special"></section>
+  <section class="slide" id="s-events"></section>
+  <section class="slide" id="s-review"></section>
+  <div class="ticker"><div id="tick"></div></div>
+</div>
+
+<script>
+/* =====================================================================
+   The owner changes the board in a Google Sheet from their phone.
+   The board checks the sheet every 2 minutes. If the sheet can't be
+   reached, it keeps showing the last good copy (or these defaults).
+   ===================================================================== */
+const SHEET_ID = "1OaildI98JtTWtvv9SUXErrFuSfTiNcpwyIV69Kd0BCs";
+const CHECK_EVERY_MIN = 2;
+const SECONDS_PER_SCREEN = 14;
+const TICKER = ["Char grill Indian BBQ", "Halal", "Family owned", "Book the truck for your event", "0468 914 473"];
+
+const DEFAULTS = {
+  menu: [
+    { show: "Yes", name: "Chicken tikka skewers", note: "3 skewers", price: "", photo: "skewers", hot: "Yes" },
+    { show: "Yes", name: "Lollipop chicken", note: "6 pieces", price: "", photo: "lollipop", hot: "Yes" },
+    { show: "Yes", name: "Char grill", note: "Tandoori chicken and spicy chips", price: "", photo: "tandoori", hot: "No" },
+    { show: "Yes", name: "Butter chicken", note: "With saffron rice", price: "", photo: "butter-chicken", hot: "No" },
+    { show: "Yes", name: "Spicy or plain chips", note: "Our homemade seasoning", price: "", photo: "chips", hot: "No" },
+    { show: "Yes", name: "Vegetarian noodles", note: "Vegan, a full meal", price: "", photo: "noodles", hot: "No" },
+  ],
+  special: [],
+  events: [
+    { date: "6/12/2026", name: "Equip Church Christmas Event", where: "Hoppers Crossing", time: "4:45 to 6:30 pm and 7:45 to 9 pm" },
+    { date: "9/12/2026", name: "Christmas Night Market", where: "Queen Victoria Market", time: "5 pm to 10 pm" },
+    { date: "16/12/2026", name: "End of Year Celebration", where: "Epping Primary, Greenbrook", time: "4 pm to 7 pm" },
+    { date: "31/1/2027", name: "Little Fox Market", where: "Berwick", time: "" },
+  ],
+};
+
+const $ = id => document.getElementById(id);
+const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const yes = v => /^y/i.test(String(v || "").trim());
+const photo = v => { v = String(v || "").trim(); return /^https?:/.test(v) ? v : `img/${v || "chips"}.jpg`; };
+const price = v => { v = String(v || "").trim(); if (!v) return ""; if (/^[\d.]+$/.test(v)) v = "$" + v; return v.replace(/\.00$/, ""); };
+const header = `<div class="top"><img src="img/logo.png" alt="Chilli Express">
+  <div class="tag"><b>CHAR GRILL <em>INDIAN BBQ</em></b><span>Melbourne &middot; Halal</span></div></div>`;
+
+// small CSV reader (handles quotes and commas inside quotes)
+function csv(text) {
+  const rows = []; let row = [], f = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"' && text[i + 1] === '"') { f += '"'; i++; } else if (c === '"') q = false; else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ",") { row.push(f); f = ""; }
+    else if (c === "\n") { row.push(f); rows.push(row); row = []; f = ""; }
+    else if (c !== "\r") f += c;
+  }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  return rows.slice(1).filter(r => r.some(x => x.trim()));
+}
+async function tab(name) {
+  const r = await fetch(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(name)}&t=${Date.now()}`);
+  if (!r.ok) throw new Error(name + " " + r.status);
+  const t = await r.text();
+  if (t.trim().startsWith("<")) throw new Error(name + " not shared");
+  return csv(t);
+}
+async function loadSheet() {
+  const [m, sp, ev] = await Promise.all([tab("Menu"), tab("Special"), tab("Events")]);
+  return {
+    menu: m.map(r => ({ show: r[0], name: r[1], note: r[2], price: r[3], photo: r[4], hot: r[5] })).filter(d => d.name),
+    special: sp.map(r => ({ show: r[0], name: r[1], note: r[2], price: r[3], photo: r[4] })).filter(d => d.name),
+    events: ev.map(r => ({ date: r[0], name: r[1], where: r[2], time: r[3] })).filter(e => e.date && e.name),
+  };
+}
+function dmy(s) { const m = String(s).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? new Date(+m[3], +m[2] - 1, +m[1]) : null; }
+
+let slides = [], cur = 0, lastJson = "";
+function render(data) {
+  const json = JSON.stringify(data);
+  if (json === lastJson) return;
+  lastJson = json;
+
+  const dishes = data.menu.filter(d => yes(d.show));
+  const tiles = dishes.slice(0, 6), extra = dishes.slice(6);
+  $("s-menu").innerHTML = header + `<div class="grid">` + tiles.map(d => `
+    <div class="dish${yes(d.hot) ? " hot" : ""}"><img src="${esc(photo(d.photo))}" alt="">
+      <div class="lbl"><div><h3>${esc(d.name)}</h3><small>${esc(d.note)}</small></div><div class="price">${esc(price(d.price))}</div></div></div>`).join("")
+    + `</div>` + (extra.length ? `<p class="also">Also on the truck: <b>${extra.map(d => esc(d.name) + (price(d.price) ? " " + esc(price(d.price)) : "")).join(" &middot; ")}</b></p>` : "");
+
+  const sp = data.special.find(d => yes(d.show));
+  $("s-special").innerHTML = sp ? header + `<div class="split"><div>
+    <div class="kicker">Today's special</div>
+    <div class="h2 sp">${esc(sp.name)}</div>
+    <p class="big">${esc(sp.note)}</p>
+    ${price(sp.price) ? `<div class="price bigprice">${esc(price(sp.price))}</div>` : ""}
+    </div><div class="photo"><img src="${esc(photo(sp.photo))}" alt=""></div></div>` : "";
+
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const days = n => n === 0 ? "Today" : n === 1 ? "Tomorrow" : `In ${n} days`;
+  const ahead = data.events.map(e => ({ ...e, d: dmy(e.date) })).filter(e => e.d && e.d >= today).sort((a, b) => a.d - b.d).slice(0, 3);
+  $("s-events").innerHTML = ahead.length ? header + `<div class="split"><div>
+    <div class="h2">Where's the <em>truck</em> next?</div>` +
+    ahead.map(e => {
+      const n = Math.round((e.d - today) / 864e5);
+      return `<div class="ev"><div class="date"><i>${e.d.toLocaleDateString("en-AU", { month: "short" })}</i><b>${e.d.getDate()}</b></div>
+        <div><h4>${esc(e.name)}</h4><p><span class="soon">${days(n)}</span> &middot; ${esc(e.where)}${e.time ? " &middot; " + esc(e.time) : ""}</p></div></div>`;
+    }).join("") + `</div><div class="photo"><img src="img/dusk-queue.jpg" alt=""></div></div>` : "";
+
+  // only rotate through screens that have something on them
+  document.querySelectorAll(".slide").forEach(s => s.classList.remove("on"));
+  slides = [...document.querySelectorAll(".slide")].filter(s => s.innerHTML.trim());
+  cur = 0; slides[0].classList.add("on");
+}
+
+$("s-review").innerHTML = header + `<div class="split"><div>
+  <div class="h2">Loved it?<br><em>Tell people.</em></div>
+  <p class="big">Point your phone camera at the code and leave us a quick review. It helps a small family business more than you know.</p>
+  <p class="big" style="color:#f3b13a">Takes 30 seconds. Thank you!</p>
+  </div><div class="qrbox"><img src="img/review-qr.png" alt="Review QR code"></div></div>`;
+$("tick").innerHTML = TICKER.concat(TICKER).map(t => t + "<span>&#9733;</span>").join("");
+
+async function refresh() {
+  try {
+    const data = await loadSheet();
+    localStorage.setItem("board", JSON.stringify(data));
+    render(data);
+  } catch (e) {
+    console.warn("Sheet not reached, keeping last copy:", e.message);
+    if (!lastJson) render(JSON.parse(localStorage.getItem("board") || "null") || DEFAULTS);
+  }
+}
+
+// scale the 1920x1080 stage to whatever screen this is
+function fit() {
+  // clientWidth is the real visible size; innerWidth can be inflated by the 1920px stage on some TVs
+  const w = document.documentElement.clientWidth || innerWidth, h = document.documentElement.clientHeight || innerHeight;
+  const s = Math.min(w / 1920, h / 1080);
+  const st = $("stage");
+  st.style.transform = `scale(${s})`;
+  st.style.left = (w - 1920 * s) / 2 + "px";
+  st.style.top = (h - 1080 * s) / 2 + "px";
+  scrollTo(0, 0);
+}
+addEventListener("resize", fit); fit();
+
+render(JSON.parse(localStorage.getItem("board") || "null") || DEFAULTS);
+refresh();
+setInterval(refresh, CHECK_EVERY_MIN * 60 * 1000);
+setInterval(() => {
+  if (slides.length < 2) return;
+  slides[cur].classList.remove("on"); cur = (cur + 1) % slides.length; slides[cur].classList.add("on");
+}, SECONDS_PER_SCREEN * 1000);
+// full reload every 6 hours to pick up any new photos or code
+setTimeout(() => location.reload(), 6 * 60 * 60 * 1000);
+</script>
+</body>
+</html>
